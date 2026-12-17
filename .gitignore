@@ -64,4 +64,6 @@ zk-data/
 .Trashes
 Thumbs.db
 *.swp
-*~
+*~node_modules/
+.next/
+dist/

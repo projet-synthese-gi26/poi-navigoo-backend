@@ -1,0 +1,62 @@
+services:
+  yowpoint-back:
+    init: true
+    # Plafond memoire : sans lui, la JVM peut reclamer toute la machine.
+    mem_limit: 1500m
+    image: "${APP_IMAGE:?APP_IMAGE requis}"
+    container_name: yowpoint-back
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      JAVA_OPTS: "-Xms256m -Xmx1g"
+      # Base partagee du serveur (PostGIS active sur la base poi).
+      DB_HOST: database
+      DB_PORT: "5432"
+      DB_NAME: poi
+      # Kafka mutualise, ecoute interne du reseau yowyob.
+      KAFKA_HOST: kafka
+      KAFKA_PORT: "9092"
+      # Redis dedie a ce service, comme les autres applications du serveur.
+      REDIS_HOST: yowpoint-redis
+      REDIS_PORT: "6379"
+    depends_on:
+      yowpoint-redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health >/dev/null 2>&1 || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 15
+      start_period: 90s
+    networks: [yowyob, yowpoint-net]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=yowyob"
+      # L API vit sous /poi-api : le prefixe est retire avant d atteindre le service,
+      # qui ne connait que ses propres chemins.
+      - "traefik.http.routers.yowpoint-back.rule=Host(`yowpoint.yowyob.com`) && PathPrefix(`/poi-api`)"
+      - "traefik.http.routers.yowpoint-back.entrypoints=websecure"
+      - "traefik.http.routers.yowpoint-back.tls=true"
+      - "traefik.http.routers.yowpoint-back.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.yowpoint-back.priority=20"
+      - "traefik.http.routers.yowpoint-back.middlewares=yowpoint-back-prefix"
+      - "traefik.http.middlewares.yowpoint-back-prefix.stripprefix.prefixes=/poi-api"
+      - "traefik.http.services.yowpoint-back.loadbalancer.server.port=8080"
+
+  yowpoint-redis:
+    image: redis:8.6.2-alpine
+    container_name: yowpoint-redis
+    restart: unless-stopped
+    mem_limit: 192m
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [yowpoint-net]
+
+networks:
+  yowyob: { external: true, name: yowyob }
+  yowpoint-net: { name: yowpoint-net }
