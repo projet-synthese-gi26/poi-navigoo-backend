@@ -35,7 +35,7 @@ services:
       - "traefik.docker.network=yowyob"
       # L API vit sous /poi-api : le prefixe est retire avant d atteindre le service,
       # qui ne connait que ses propres chemins.
-      - "traefik.http.routers.yowpoint-back.rule=Host(`yowpoint.yowyob.com`) && PathPrefix(`/poi-api`)"
+      - "traefik.http.routers.yowpoint-back.rule=Host(`poi-dev.yowyob.com`) && PathPrefix(`/poi-api`)"
       - "traefik.http.routers.yowpoint-back.entrypoints=websecure"
       - "traefik.http.routers.yowpoint-back.tls=true"
       - "traefik.http.routers.yowpoint-back.tls.certresolver=letsencrypt"
