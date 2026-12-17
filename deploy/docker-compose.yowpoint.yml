@@ -39,7 +39,7 @@ services:
       - "traefik.http.routers.yowpoint-back.entrypoints=websecure"
       - "traefik.http.routers.yowpoint-back.tls=true"
       - "traefik.http.routers.yowpoint-back.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.yowpoint-back.priority=20"
+      - "traefik.http.routers.yowpoint-back.priority=210"
       - "traefik.http.routers.yowpoint-back.middlewares=yowpoint-back-prefix"
       - "traefik.http.middlewares.yowpoint-back-prefix.stripprefix.prefixes=/poi-api"
       - "traefik.http.services.yowpoint-back.loadbalancer.server.port=8080"
